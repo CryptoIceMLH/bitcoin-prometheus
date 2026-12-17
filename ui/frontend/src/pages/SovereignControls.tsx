@@ -208,7 +208,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 // Defaults
 // ---------------------------------------------------------------------------
 
-// Must match the node's built-in defaults (Bitcoin Core v29.2+) and ui/backend/src/lib/config.ts
+// Must match prometheusd's built-in defaults and ui/backend/src/lib/config.ts
 const DEFAULTS: PolicySettings = {
   datacarrier: true,
   datacarriersize: 83,
@@ -390,7 +390,8 @@ export default function SovereignControls() {
         <Section title="Credentials">
           <div className="py-2">
             <p className="text-xs text-gray-500 mb-3 leading-relaxed">
-              Use these credentials to connect external wallets (Sparrow, Electrum) or apps to your node's RPC.
+              Use these credentials to connect apps and indexers to your node's RPC. Prometheus has no wallet:
+              point wallet software at an Electrum server running on your node instead.
               On Umbrel they are fixed; on a standalone install they come from the auth cookie and change on every node restart.
             </p>
             <CredentialField label="RPC Username" value={credentials.rpcUser} />
@@ -496,7 +497,7 @@ export default function SovereignControls() {
           options={NETWORK_OPTIONS} selected={settings.onlynet}
           onChange={(v) => update("onlynet", v as NetworkType[])} />
         <Toggle label="Automatic Port Forwarding (PCP / NAT-PMP)" checked={settings.natpmp} defaultValue={DEFAULTS.natpmp}
-          description="Ask your router to forward the Bitcoin port using PCP or NAT-PMP so peers can reach you. Only works if your router supports it (UPnP was removed in Bitcoin Core v29)."
+          description="Ask your router to forward the Bitcoin port using PCP or NAT-PMP so peers can reach you. Only works if your router supports it (UPnP is not supported)."
           onChange={(v) => update("natpmp", v)} />
         <Slider label="Ban Duration" value={settings.bantime} defaultValue={DEFAULTS.bantime}
           min={60} max={604800} step={3600} unit="seconds"

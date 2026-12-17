@@ -142,7 +142,6 @@ add_library(bitcoin_common STATIC EXCLUDE_FROM_ALL
   common/messages.cpp
   common/netif.cpp
   common/pcp.cpp
-  common/run_command.cpp
   common/settings.cpp
   common/signmessage.cpp
   common/system.cpp
@@ -151,7 +150,6 @@ add_library(bitcoin_common STATIC EXCLUDE_FROM_ALL
   core_read.cpp
   core_write.cpp
   deploymentinfo.cpp
-  external_signer.cpp
   init/common.cpp
   kernel/chainparams.cpp
   key.cpp
@@ -192,29 +190,9 @@ target_link_libraries(bitcoin_common
 
 include(InstallBinaryComponent)
 
-if(ENABLE_WALLET)
-  add_subdirectory(wallet)
-
-  if(BUILD_WALLET_TOOL)
-    add_executable(bitcoin-wallet
-      bitcoin-wallet.cpp
-      init/bitcoin-wallet.cpp
-      wallet/wallettool.cpp
-    )
-    add_windows_resources(bitcoin-wallet bitcoin-wallet-res.rc)
-    target_link_libraries(bitcoin-wallet
-      core_interface
-      bitcoin_wallet
-      bitcoin_common
-      bitcoin_util
-      Boost::headers
-    )
-    install_binary_component(bitcoin-wallet HAS_MANPAGE)
-  endif()
-endif()
 
 
-# P2P and RPC server functionality used by `bitcoind` and `bitcoin-qt` executables.
+# P2P and RPC server functionality used by the `prometheusd` executable.
 add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   addrdb.cpp
   addrman.cpp
@@ -286,7 +264,6 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   prometheus/metrics.cpp
   rest.cpp
   rpc/blockchain.cpp
-  rpc/external_signer.cpp
   rpc/fees.cpp
   rpc/mempool.cpp
   rpc/mining.cpp
@@ -309,8 +286,6 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
   validation.cpp
   validationinterface.cpp
   versionbits.cpp
-  $<$<TARGET_EXISTS:bitcoin_wallet>:wallet/init.cpp>
-  $<$<NOT:$<TARGET_EXISTS:bitcoin_wallet>>:dummywallet.cpp>
 )
 target_link_libraries(bitcoin_node
   PRIVATE
@@ -339,7 +314,6 @@ if(BUILD_DAEMON)
   target_link_libraries(prometheusd
     core_interface
     bitcoin_node
-    $<TARGET_NAME_IF_EXISTS:bitcoin_wallet>
   )
   install_binary_component(prometheusd HAS_MANPAGE)
 endif()
@@ -352,7 +326,6 @@ if(WITH_MULTIPROCESS AND BUILD_DAEMON)
     core_interface
     bitcoin_node
     bitcoin_ipc
-    $<TARGET_NAME_IF_EXISTS:bitcoin_wallet>
   )
   install_binary_component(bitcoin-node)
 endif()
@@ -426,9 +399,6 @@ if(BUILD_UTIL)
 endif()
 
 
-if(BUILD_GUI)
-  add_subdirectory(qt)
-endif()
 
 
 if(BUILD_KERNEL_LIB)

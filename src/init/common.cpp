@@ -76,6 +76,12 @@ util::Result<void> SetLoggingLevel(const ArgsManager& args)
     return {};
 }
 
+/** Wallet and GUI log categories no longer exist; accept them in old configs instead of refusing to start. */
+static bool IsRemovedLogCategory(const std::string& cat)
+{
+    return cat == "walletdb" || cat == "selectcoins" || cat == "qt";
+}
+
 util::Result<void> SetLoggingCategories(const ArgsManager& args)
 {
         const std::vector<std::string> categories = args.GetArgs("-debug");
@@ -87,6 +93,7 @@ util::Result<void> SetLoggingCategories(const ArgsManager& args)
         const auto categories_to_process = (last_negated == categories.rend()) ? categories : std::ranges::subrange(last_negated.base(), categories.end());
 
         for (const auto& cat : categories_to_process) {
+            if (IsRemovedLogCategory(cat)) continue;
             if (!LogInstance().EnableCategory(cat)) {
                 return util::Error{strprintf(_("Unsupported logging category %s=%s."), "-debug", cat)};
             }
@@ -94,6 +101,7 @@ util::Result<void> SetLoggingCategories(const ArgsManager& args)
 
     // Now remove the logging categories which were explicitly excluded
     for (const std::string& cat : args.GetArgs("-debugexclude")) {
+        if (IsRemovedLogCategory(cat)) continue;
         if (!LogInstance().DisableCategory(cat)) {
             return util::Error{strprintf(_("Unsupported logging category %s=%s."), "-debugexclude", cat)};
         }

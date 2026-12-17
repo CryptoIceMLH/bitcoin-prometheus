@@ -98,7 +98,6 @@ add_executable(test_bitcoin
   span_tests.cpp
   streams_tests.cpp
   sync_tests.cpp
-  system_tests.cpp
   timeoffsets_tests.cpp
   torcontrol_tests.cpp
   transaction_tests.cpp
@@ -151,10 +150,6 @@ target_link_libraries(test_bitcoin
   Boost::headers
   libevent::extra
 )
-
-if(ENABLE_WALLET)
-  add_subdirectory(${PROJECT_SOURCE_DIR}/src/wallet/test wallet)
-endif()
 
 if(WITH_MULTIPROCESS)
   target_link_libraries(bitcoin_ipc_test

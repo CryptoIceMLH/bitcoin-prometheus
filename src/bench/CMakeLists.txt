@@ -64,20 +64,6 @@ target_link_libraries(bench_bitcoin
   Boost::headers
 )
 
-if(ENABLE_WALLET)
-  target_sources(bench_bitcoin
-    PRIVATE
-      coin_selection.cpp
-      wallet_balance.cpp
-      wallet_create.cpp
-      wallet_create_tx.cpp
-      wallet_loading.cpp
-      wallet_ismine.cpp
-      wallet_migration.cpp
-  )
-  target_link_libraries(bench_bitcoin bitcoin_wallet)
-endif()
-
 add_test(NAME bench_sanity_check_high_priority
   COMMAND bench_bitcoin -sanity-check -priority-level=high
 )

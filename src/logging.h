@@ -69,11 +69,11 @@ namespace BCLog {
         HTTP        = (CategoryMask{1} <<  3),
         BENCH       = (CategoryMask{1} <<  4),
         ZMQ         = (CategoryMask{1} <<  5),
-        WALLETDB    = (CategoryMask{1} <<  6),
+        // bit 6 was the wallet database category (removed)
         RPC         = (CategoryMask{1} <<  7),
         ESTIMATEFEE = (CategoryMask{1} <<  8),
         ADDRMAN     = (CategoryMask{1} <<  9),
-        SELECTCOINS = (CategoryMask{1} << 10),
+        // bit 10 was the wallet coin selection category (removed)
         REINDEX     = (CategoryMask{1} << 11),
         CMPCTBLOCK  = (CategoryMask{1} << 12),
         RAND        = (CategoryMask{1} << 13),
@@ -82,7 +82,7 @@ namespace BCLog {
         MEMPOOLREJ  = (CategoryMask{1} << 16),
         LIBEVENT    = (CategoryMask{1} << 17),
         COINDB      = (CategoryMask{1} << 18),
-        QT          = (CategoryMask{1} << 19),
+        // bit 19 was the GUI category (removed)
         LEVELDB     = (CategoryMask{1} << 20),
         VALIDATION  = (CategoryMask{1} << 21),
         I2P         = (CategoryMask{1} << 22),

@@ -35,18 +35,12 @@
 /* Define this symbol to build code that uses AVX2 intrinsics */
 #cmakedefine ENABLE_AVX2 1
 
-/* Define if external signer support is enabled */
-#cmakedefine ENABLE_EXTERNAL_SIGNER 1
-
 /* Define this symbol to build code that uses SSE4.1 intrinsics */
 #cmakedefine ENABLE_SSE41 1
 
 /* Define to 1 to enable tracepoints for Userspace, Statically Defined Tracing
    */
 #cmakedefine ENABLE_TRACING 1
-
-/* Define to 1 to enable wallet functions. */
-#cmakedefine ENABLE_WALLET 1
 
 /* Define this symbol to build code that uses x86 SHA-NI intrinsics */
 #cmakedefine ENABLE_X86_SHANI 1
@@ -134,17 +128,5 @@
 
 /* Define to 1 if strerror_r returns char *. */
 #cmakedefine STRERROR_R_CHAR_P 1
-
-/* Define if BDB support should be compiled in */
-#cmakedefine USE_BDB 1
-
-/* Define if dbus support should be compiled in */
-#cmakedefine USE_DBUS 1
-
-/* Define if QR support should be compiled in */
-#cmakedefine USE_QRCODE 1
-
-/* Define if sqlite support should be compiled in */
-#cmakedefine USE_SQLITE 1
 
 #endif //BITCOIN_CONFIG_H

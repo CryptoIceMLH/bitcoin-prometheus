@@ -4,7 +4,7 @@ import * as path from "path";
 export const DATA_DIR = process.env.DATA_DIR || "/data";
 export const CONF_FILE = path.join(DATA_DIR, "bitcoin.conf");
 
-// Must match the node's built-in defaults (Bitcoin Core v29.2+), otherwise saving
+// Must match prometheusd's built-in defaults, otherwise saving
 // Sovereign Controls silently changes node policy. Fee rates are in BTC/kvB.
 export const DEFAULTS: Record<string, unknown> = {
   datacarrier: true,

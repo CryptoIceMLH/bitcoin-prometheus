@@ -157,7 +157,7 @@ settingsRouter.post("/", async (req, res) => {
     return;
   }
 
-  // Values Bitcoin Core refuses at startup — reject them here so a save can't stop the node
+  // Values prometheusd refuses at startup — reject them here so a save can't stop the node
   const prune = Number(settings.prune ?? 0);
   if (prune !== 0 && prune !== 1 && prune < 550) {
     res.status(400).json({ error: "Prune target must be at least 550 MB" });
@@ -179,7 +179,7 @@ settingsRouter.post("/", async (req, res) => {
   if (prune > 0) settings.txindex = false;
 
   // Going from pruned back to unpruned needs a one-time -reindex (re-downloads the whole
-  // chain), otherwise Core refuses to start. Require explicit confirmation from the UI.
+  // chain), otherwise prometheusd refuses to start. Require explicit confirmation from the UI.
   const savedPrune = Number(parseConfFile().prune ?? 0);
   const unpruning = savedPrune > 0 && prune === 0;
   if (unpruning && confirmUnprune !== true) {

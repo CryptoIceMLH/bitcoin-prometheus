@@ -638,12 +638,6 @@ std::string ArgsManager::GetHelpMessage() const
             case OptionsCategory::IPC:
                 usage += HelpMessageGroup("IPC interprocess connection options:");
                 break;
-            case OptionsCategory::WALLET:
-                usage += HelpMessageGroup("Wallet options:");
-                break;
-            case OptionsCategory::WALLET_DEBUG_TEST:
-                if (show_debug) usage += HelpMessageGroup("Wallet debugging/testing options:");
-                break;
             case OptionsCategory::CHAINPARAMS:
                 usage += HelpMessageGroup("Chain selection options:");
                 break;

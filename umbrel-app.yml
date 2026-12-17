@@ -6,7 +6,7 @@ name: BTC-Prometheus
 tagline: Sovereign Bitcoin full node with built-in monitoring
 icon: prometheus128.jpg
 category: bitcoin
-version: "0.4.1"
+version: "0.4.2"
 port: 3000
 description: >-
   BTC-Prometheus is a Bitcoin full node client that puts every policy decision
@@ -21,102 +21,48 @@ gallery:
   - 1.jpg
   - 2.jpg
 releaseNotes: >-
-  v0.4.1: Fixes for v0.4.0. Saving in Sovereign Controls works again (was "Save failed: 400").
+  v0.4.2: Security release. The wallet is gone, and the map's home button is easy to find.
+
+
+  Security: a peer could freeze the node for seconds at a time by repeating
+  transaction announcements, stalling block processing too. That is fixed. Two ways
+  a peer could make the node's memory grow without limit are closed. Undo data can no
+  longer be overwritten once an undo file passes 4 GiB, which could force a full
+  re-index after a reorg. If block data fails to reach the disk, the node now stops
+  cleanly instead of recording blocks it never wrote.
+
+
+  Tor: a Tor or I2P peer can no longer trick your node into advertising an address
+  that links it to your clearnet IP. Replies from the Tor control port are checked
+  before the onion key is saved or reused, so a bad reply can't inject commands.
+
+
+  No wallet: Prometheus is a node only and no longer contains any wallet code.
+  Wallet settings left in bitcoin.conf are ignored, so nothing breaks on upgrade.
+  Connect wallet software through an Electrum server running on your node.
+
+
+  Map: the home button is always on the map. Before a home is set it shows
+  "Set your node's home", after that "Move home". Click anywhere on the map or drag
+  the pin, then press Save home.
+
+
+
+  v0.4.1: Saving in Sovereign Controls works again (was "Save failed: 400").
   Settings that would stop the node from starting are now refused: I2P in Allowed Networks
   (no I2P router is included) and a malformed SOCKS5 proxy. Turning pruning off now asks for
   confirmation and re-downloads the blockchain once, instead of leaving the node unable to start.
   The dashboard shows the real minimum fee rate and user agent. Nodes still carrying the wrong
-  defaults written by the v0.3.x settings page are reset to Bitcoin Core defaults.
+  defaults written by the v0.3.x settings page are reset to the node's own defaults.
 
 
 
-  v0.4.0: Security updates, pruning fix, umbrelOS 2.0 support, working Tor and a fixed map.
-
-
-  Node: brings in all Bitcoin Core 29.3 and 29.4 fixes (except wallet), including the
-  CVE-2024-52911 hardening, the CVE-2025-46598 CPU denial-of-service fix, a mining
-  template fix and a fix for excessive chainstate disk writes. Still based on the
-  29.x line, without the v30 OP_RETURN policy change.
-
-
-  Pruning: a pruned node no longer crash-loops. Turning pruning on now switches
-  txindex off automatically (Electrs, Mempool and Fulcrum need an unpruned node).
-
-
-  Tor: Tor now runs inside the node with a current version. .onion peers are reached
-  over Tor and your node publishes its own onion address for inbound Tor peers.
-
-
-  Sovereign Controls: defaults now match the node, so saving no longer silently
-  raises your relay fee or lowers RPC threads. Settings are merged into bitcoin.conf
-  instead of overwriting it, and stay editable while the node is down. Turning off
-  incoming connections no longer stops the node from starting.
-
-
-  Dashboard: the peer map works again (CARTO now requires an API key, so it uses
-  Esri tiles). If the node fails to start, the dashboard shows the reason. Local
-  apps (Electrs, Mempool) are counted separately from clearnet peers.
-
-
-  umbrelOS 2.0: supports the new storage options, and blockchain data is excluded
-  from backups. Port 8335 is no longer exposed outside the Umbrel network.
-
-  v0.3.4: Fix Electrs and all dependent apps by restoring whitebind on 8335.
-  v0.3.2-0.3.3 broke Electrs, Mempool, Fulcrum by removing whitebind. Now uses
-  official Bitcoin Core pattern: bind=0.0.0.0:8333 (public P2P) + whitebind=0.0.0.0:8335
-  (trusted internal apps). Both lines required—whitebind alone kills the default listener.
-
-  v0.3.2: Fix P2P inbound peer connections. Removed whitebind which was overriding
-  the main P2P listener (port 8333) and preventing inbound connections from external peers.
-  Now uses standard Bitcoin Core whitelist for trusted local apps (Electrs, Fulcrum)
-  without disrupting the public P2P listener. Inbound peers should now connect normally.
-
-  v0.3.1: Enable txindex=1 to support Mempool and other blockchain explorers.
-  Mempool requires transaction indexing to fetch transactions by txid without a block hash.
-  txindex is now enforced on startup (same pattern as server=1) so existing deployments
-  get the fix on next restart without a full resync.
-
-  v0.3.0: Fix Bitcoin protocol version reporting for Electrs compatibility.
-  CMakeLists.txt now reports version 300000 (v30.0.0) to satisfy Electrs requirement
-  of version ≥210000. This separates internal versioning (CMakeLists) from UI display
-  version (v0.3.0), allowing protocol-aware apps like Electrs to recognize the node.
-  Includes all Phase 1 fixes: JSON-RPC validation, RPC authentication, and cookie mounting.
-
-  v0.2.9: Fix Electrs RPC authentication - mount bitcoin data to /data/.bitcoin
-  for cookie access. Electrs can now reach the RPC authentication cookie file.
-  Adds secondary read-only volume mount so Electrs sees bitcoin data at expected path.
-
-  v0.2.8: Fix JSON-RPC version validation (Electrs compatibility). Removed strict
-  JSON-RPC version checking that rejected non-standard versions. Now silently accepts
-  any jsonrpc value as V1_LEGACY, matching Bitcoin Knots behavior. Fixes "unexpected
-  structure" errors from Electrs and improves compatibility with wallet-aware clients.
-
-  v0.2.7: Fixed version bump process. Ensure CMakeLists.txt CLIENT_VERSION_BUILD updated on every release.
-  Node now correctly reports v0.2.7 in both binary and UI. All version strings synchronized.
-
-  v0.2.6: Fix RPC server=1 always enforced on startup. Restoring blockchain data from backup
-  was leaving RPC disabled in bitcoin.conf. Electrs can now authenticate properly.
-
-  v0.2.5: Fix node IP to match Bitcoin Core standard (10.21.21.8). Node now on correct Docker subnet
-  with all Umbrel apps — fixes Electrs connectivity. Subnet mismatch prevented peer communication.
-
-  v0.2.4: Fix Electrs/Fulcrum P2P whitebind port (8335) so third-party apps connect correctly.
-  Fix node startup UX — shows syncing status instead of node unavailable during block verification.
-
-  v0.2.3: Version bump. Rebuild and re-publish to validate full Umbrel update pipeline.
-
-  v0.2.2: Fix JSON-RPC 1.1 compatibility. prometheusd now accepts JSON-RPC
-  version 1.1 requests (treated as legacy 1.0), restoring full compatibility
-  with Electrs, Mempool, and other dependent apps.
-
-  v0.2.1: Removed forced Tor proxy from default config. Tor is now optional — users
-  can enable it via Sovereign Controls settings if desired.
-
-  v0.2.0: Full Umbrel ecosystem compatibility. Backend structure now matches
-  Bitcoin Core standard (bitcoin user, .bitcoin dir, bitcoin.conf). Fixed ZMQ
-  port assignments, added APP_BITCOIN_DATA_DIR export, added Tor proxy wiring,
-  fixed cookie permissions, Python 3.12 compatibility. Added Mempool card to
-  Dashboard. Metrics endpoint now reports accurate blockchain disk size.
+  v0.4.0: Security fixes (including a CPU denial-of-service fix), a pruning fix,
+  umbrelOS 2.0 support, built-in Tor and a working map. A pruned node no longer
+  crash-loops; turning pruning on switches txindex off automatically. Tor now runs
+  inside the node and publishes your onion address. Sovereign Controls defaults match
+  the node and settings are merged into bitcoin.conf instead of overwriting it.
+  Blockchain data is excluded from backups and port 8335 stays inside the Umbrel network.
 dependencies: []
 storage:
   dataRoot: data

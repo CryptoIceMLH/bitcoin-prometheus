@@ -34,7 +34,7 @@ conf_get() {
 sed -i '/^server=/d' "$CONF_FILE"
 echo "server=1" >> "$CONF_FILE"
 
-# txindex vs prune — Bitcoin Core refuses to start with both, so pruning wins:
+# txindex vs prune — prometheusd refuses to start with both, so pruning wins:
 #   prune > 0         → txindex=0 (Electrs, Mempool and Fulcrum need an unpruned node)
 #   txindex unset     → txindex=1 (default, required for Mempool and block explorers)
 #   otherwise         → keep the operator's choice from Sovereign Controls
@@ -51,7 +51,7 @@ fi
 sed -i '/^txindex=/d' "$CONF_FILE"
 echo "txindex=${TXINDEX}" >> "$CONF_FILE"
 
-# Pruned → unpruned needs one -reindex (full re-download) or Core refuses to start.
+# Pruned → unpruned needs one -reindex (full re-download) or prometheusd refuses to start.
 # Sovereign Controls leaves this marker after the operator confirms; run it once.
 REINDEX_MARKER="${DATA_DIR}/.prometheus-reindex"
 if [ -f "$REINDEX_MARKER" ]; then
@@ -62,7 +62,7 @@ if [ -f "$REINDEX_MARKER" ]; then
   fi
 fi
 
-# Networks we have no router for: onlynet=i2p (no -i2psam) stops Core from starting
+# Networks we have no router for: onlynet=i2p (no -i2psam) stops prometheusd from starting
 sed -i '/^onlynet=i2p$/d' "$CONF_FILE"
 sed -i '/^onlynet=cjdns$/d' "$CONF_FILE"
 
@@ -73,7 +73,7 @@ if grep -qx 'minrelaytxfee=0.00001' "$CONF_FILE" \
   && grep -qx 'blockmintxfee=0.00001' "$CONF_FILE" \
   && grep -qx 'rpcthreads=4' "$CONF_FILE" \
   && grep -qx 'blockmaxweight=3996000' "$CONF_FILE"; then
-  echo "Resetting fee rates, rpcthreads and blockmaxweight left by the v0.3.x UI to Bitcoin Core defaults"
+  echo "Resetting fee rates, rpcthreads and blockmaxweight left by the v0.3.x UI to the node defaults"
   sed -i -e '/^minrelaytxfee=/d' -e '/^incrementalrelayfee=/d' -e '/^blockmintxfee=/d' \
     -e '/^rpcthreads=/d' -e '/^blockmaxweight=/d' "$CONF_FILE"
 fi
@@ -101,7 +101,7 @@ if [ -n "$P2P_PORT" ]; then
 fi
 
 # Public inbound — "Accept Incoming Connections" in Sovereign Controls is stored as
-# publicinbound=0|1 (a Prometheus-only key; bitcoind ignores it). Core itself must always
+# publicinbound=0|1 (a Prometheus-only key; prometheusd ignores it). prometheusd itself must always
 # have listen=1 because whitebind (needed by Electrs/Mempool/Fulcrum) fails with listen=0.
 # Migrate a legacy listen=0 from older versions into publicinbound=0.
 PUBLIC_INBOUND="$(conf_get publicinbound)"
@@ -114,7 +114,7 @@ sed -i '/^discover=/d' "$CONF_FILE"
 echo "publicinbound=${PUBLIC_INBOUND}" >> "$CONF_FILE"
 echo "listen=1" >> "$CONF_FILE"
 
-# P2P bind — match official Bitcoin Core / Umbrel pattern:
+# P2P bind — the standard Umbrel bitcoin-node pattern:
 #   bind=0.0.0.0:8333           → public P2P listener (explicit, because whitebind suppresses the default)
 #                                 127.0.0.1:8333 instead when public inbound is off
 #   whitebind=0.0.0.0:8335      → trusted internal listener for dependent apps (Electrs, Mempool, Fulcrum)

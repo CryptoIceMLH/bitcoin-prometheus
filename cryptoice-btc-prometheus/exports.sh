@@ -3,7 +3,7 @@
 # Static IP for the node on the Umbrel network
 export APP_CRYPTOICE_BTC_PROMETHEUS_NODE_IP="10.21.21.8"
 
-# Ports — aligned with standard Bitcoin Core
+# Ports — the standard Bitcoin network ports Umbrel apps expect
 export APP_CRYPTOICE_BTC_PROMETHEUS_RPC_PORT="8332"
 export APP_CRYPTOICE_BTC_PROMETHEUS_P2P_PORT="8333"
 export APP_CRYPTOICE_BTC_PROMETHEUS_ZMQ_RAWBLOCK_PORT="28332"

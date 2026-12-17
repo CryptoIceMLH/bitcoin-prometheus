@@ -66,6 +66,19 @@ static const float RECONNECT_TIMEOUT_EXP = 1.5;
  */
 static const int MAX_LINE_LENGTH = 100000;
 static const uint16_t DEFAULT_TOR_SOCKS_PORT = 9050;
+static constexpr std::string_view PRIVATE_KEY_NEW{"NEW:ED25519-V3"};
+static constexpr std::string_view PRIVATE_KEY_PREFIX{"ED25519-V3:"};
+
+/** Whether the value requests a new Ed25519 v3 key or has the expected key format.
+ * The key is sent unquoted in ADD_ONION, so anything else (spaces, CR/LF) could
+ * smuggle extra arguments or a whole extra command to the Tor control port. */
+static bool IsWellFormedPrivateKey(std::string_view key)
+{
+    if (key == PRIVATE_KEY_NEW) return true;
+    if (!key.starts_with(PRIVATE_KEY_PREFIX)) return false;
+    const auto decoded{DecodeBase64(key.substr(PRIVATE_KEY_PREFIX.size()))};
+    return decoded && decoded->size() == 64; // 32-byte secret scalar + 32-byte PRF secret
+}
 
 /****** Low-level TorControlConnection ********/
 
@@ -421,22 +434,37 @@ void TorController::add_onion_cb(TorControlConnection& _conn, const TorControlRe
 {
     if (reply.code == 250) {
         LogDebug(BCLog::TOR, "ADD_ONION successful\n");
+        // Keep reply fields local until the whole reply has been validated
+        std::string new_service_id;
+        std::string new_private_key;
         for (const std::string &s : reply.lines) {
             std::map<std::string,std::string> m = ParseTorReplyMapping(s);
             std::map<std::string,std::string>::iterator i;
             if ((i = m.find("ServiceID")) != m.end())
-                service_id = i->second;
-            if ((i = m.find("PrivateKey")) != m.end())
-                private_key = i->second;
+                new_service_id = i->second;
+            if ((i = m.find("PrivateKey")) != m.end()) {
+                if (!IsWellFormedPrivateKey(i->second)) { // Never adopt or cache such a key
+                    LogPrintf("tor: ADD_ONION returned a malformed private key\n");
+                    return;
+                }
+                new_private_key = i->second;
+            }
         }
-        if (service_id.empty()) {
+        if (new_service_id.empty()) {
             LogPrintf("tor: Error parsing ADD_ONION parameters:\n");
             for (const std::string &s : reply.lines) {
                 LogPrintf("    %s\n", SanitizeString(s));
             }
             return;
         }
-        service = LookupNumeric(std::string(service_id+".onion"), Params().GetDefaultPort());
+        const CService new_service{LookupNumeric(new_service_id + ".onion", Params().GetDefaultPort())};
+        if (!new_service.IsTor()) {
+            LogPrintf("tor: ADD_ONION returned an invalid service ID\n");
+            return;
+        }
+        service_id = std::move(new_service_id);
+        if (!new_private_key.empty()) private_key = std::move(new_private_key);
+        service = new_service;
         LogInfo("Got tor service ID %s, advertising service %s\n", service_id, service.ToStringAddrPort());
         if (WriteBinaryFile(GetPrivateKeyFile(), private_key)) {
             LogDebug(BCLog::TOR, "Cached service private key to %s\n", fs::PathToString(GetPrivateKeyFile()));
@@ -465,7 +493,11 @@ void TorController::auth_cb(TorControlConnection& _conn, const TorControlReply& 
 
         // Finally - now create the service
         if (private_key.empty()) { // No private key, generate one
-            private_key = "NEW:ED25519-V3"; // Explicitly request key type - see issue #9214
+            private_key = PRIVATE_KEY_NEW; // Explicitly request key type - see issue #9214
+        } else if (!IsWellFormedPrivateKey(private_key)) {
+            // add_onion_cb() never adopts such a key, so it can only come from the cache file
+            LogPrintf("tor: Refusing to use cached private key %s because it is malformed; remove the file to generate a new key\n", fs::PathToString(GetPrivateKeyFile()));
+            return;
         }
         // Request onion service, redirect port.
         // Note that the 'virtual' port is always the default port to avoid decloaking nodes using other ports.

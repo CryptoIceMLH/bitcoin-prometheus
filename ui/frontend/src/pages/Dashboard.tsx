@@ -77,6 +77,8 @@ function EternalFlame({
   const mapRef = useRef<HTMLDivElement>(null);
   const fireMapRef = useRef<FireMapRenderer | null>(null);
   const [picking, setPicking] = useState(false);
+  const [savingHome, setSavingHome] = useState(false);
+  const [homeError, setHomeError] = useState<string | null>(null);
 
   // Initialize the fire map
   useEffect(() => {
@@ -104,18 +106,29 @@ function EternalFlame({
 
   const startPicking = () => {
     if (!fireMapRef.current) return;
+    setHomeError(null);
     setPicking(true);
-    fireMapRef.current.enableLocationPicker((lat, lon) => {
-      api.saveNodeLocation(lat, lon).then(() => {
-        onLocationSaved(lat, lon);
-        setPicking(false);
+    fireMapRef.current.enableLocationPicker();
+  };
+
+  const saveHome = () => {
+    const picked = fireMapRef.current?.getPickedLocation();
+    if (!picked) return;
+    setSavingHome(true);
+    setHomeError(null);
+    api.saveNodeLocation(picked.lat, picked.lon)
+      .then(() => {
         fireMapRef.current?.disableLocationPicker();
-      }).catch(() => {});
-    });
+        setPicking(false);
+        onLocationSaved(picked.lat, picked.lon);
+      })
+      .catch(() => setHomeError("Couldn't save your home location. Try again."))
+      .finally(() => setSavingHome(false));
   };
 
   const cancelPicking = () => {
     setPicking(false);
+    setHomeError(null);
     fireMapRef.current?.disableLocationPicker();
   };
 
@@ -202,26 +215,55 @@ function EternalFlame({
               Running for {formatUptime(health?.uptime ?? node?.uptime ?? 0)}
             </p>
           </div>
-          {/* Overlay: Set Node Location */}
-          {!nodeLocation && !picking && (
+          {/* Overlay: node home location (always reachable) */}
+          {!picking && (
             <div className="absolute top-3 right-4" style={{ zIndex: 600 }}>
-              <button
-                onClick={startPicking}
-                className="px-3 py-1.5 text-xs font-medium bg-fire-orange/20 text-fire-amber border border-fire-amber/30 rounded-lg hover:bg-fire-orange/30 transition-colors"
-              >
-                Set Node Location
-              </button>
+              {nodeLocation ? (
+                <button
+                  onClick={startPicking}
+                  title="Change where your node sits on the map"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-black/60 text-fire-amber border border-fire-amber/40 rounded-lg backdrop-blur hover:bg-fire-orange/25 transition-colors"
+                >
+                  <span aria-hidden>&#128205;</span> Move home
+                </button>
+              ) : (
+                <button
+                  onClick={startPicking}
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-fire-amber text-black rounded-lg shadow-[0_0_18px_rgba(255,160,0,0.55)] hover:bg-fire-orange transition-colors animate-pulse"
+                >
+                  <span aria-hidden>&#128205;</span> Set your node's home
+                </button>
+              )}
+            </div>
+          )}
+          {!nodeLocation && !picking && (
+            <div className="absolute inset-x-0 bottom-10 flex justify-center pointer-events-none" style={{ zIndex: 600 }}>
+              <p className="px-3 py-1.5 text-xs text-gray-300 bg-black/60 rounded-lg backdrop-blur">
+                Set your node's home to see connection arcs to your peers
+              </p>
             </div>
           )}
           {picking && (
-            <div className="absolute top-3 right-4 flex items-center gap-2" style={{ zIndex: 600 }}>
-              <span className="text-xs text-fire-amber">Drag pin to your location</span>
+            <div
+              className="absolute top-3 right-4 left-4 sm:left-auto flex flex-wrap items-center justify-end gap-2 px-3 py-2 bg-black/70 border border-fire-amber/40 rounded-lg backdrop-blur"
+              style={{ zIndex: 600 }}
+            >
+              <span className="text-xs text-fire-amber">Click the map or drag the &#8383; pin to your node's location</span>
+              <button
+                onClick={saveHome}
+                disabled={savingHome}
+                className="px-3 py-1 text-xs font-semibold bg-fire-amber text-black rounded hover:bg-fire-orange disabled:opacity-50 transition-colors"
+              >
+                {savingHome ? "Saving…" : "Save home"}
+              </button>
               <button
                 onClick={cancelPicking}
-                className="px-2 py-1 text-xs font-medium bg-gray-700/50 text-gray-300 rounded hover:bg-gray-600/50 transition-colors"
+                disabled={savingHome}
+                className="px-3 py-1 text-xs font-medium bg-gray-700/60 text-gray-200 rounded hover:bg-gray-600/60 transition-colors"
               >
                 Cancel
               </button>
+              {homeError && <span className="w-full text-right text-xs text-red-400">{homeError}</span>}
             </div>
           )}
         </div>

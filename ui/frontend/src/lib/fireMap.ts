@@ -16,7 +16,10 @@ export interface FireMapRenderer {
   stop: () => void;
   setPeers: (peers: MapPeer[]) => void;
   setNodeLocation: (lat: number, lon: number) => void;
-  enableLocationPicker: (onSave: (lat: number, lon: number) => void) => void;
+  /** Show a draggable home pin (at the current home if set, else the map centre).
+   *  Clicking the map also moves it. Nothing is saved here: read getPickedLocation(). */
+  enableLocationPicker: () => void;
+  getPickedLocation: () => { lat: number; lon: number } | null;
   disableLocationPicker: () => void;
 }
 
@@ -78,6 +81,10 @@ export function createFireMap(container: HTMLElement): FireMapRenderer {
   let frame = 0;
   let nodeLocationSet = false;
   let pickerMarker: L.Marker | null = null;
+
+  function onMapClick(e: L.LeafletMouseEvent) {
+    pickerMarker?.setLatLng(e.latlng);
+  }
 
   // --- Create Leaflet map ---
   // Match tile background so no grey seams show between tiles
@@ -257,29 +264,30 @@ export function createFireMap(container: HTMLElement): FireMapRenderer {
       nodeLat = lat;
       nodeLon = lon;
       nodeLocationSet = true;
-      if (pickerMarker) {
-        pickerMarker.remove();
-        pickerMarker = null;
-      }
       map.setView([lat, lon], map.getZoom(), { animate: true });
     },
-    enableLocationPicker(onSave: (lat: number, lon: number) => void) {
+    enableLocationPicker() {
       if (pickerMarker) return;
-      const center = map.getCenter();
+      const start = nodeLocationSet ? L.latLng(nodeLat, nodeLon) : map.getCenter();
       const icon = L.divIcon({
         className: "",
-        html: `<div style="width:28px;height:28px;background:#FFBF00;border-radius:50%;border:3px solid #FF4500;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;color:#000;box-shadow:0 0 12px rgba(255,160,0,0.6);cursor:grab">&#8383;</div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
+        html: `<div style="width:32px;height:32px;background:#FFBF00;border-radius:50%;border:3px solid #FF4500;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;color:#000;box-shadow:0 0 16px rgba(255,160,0,0.8);cursor:grab">&#8383;</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
       });
-      pickerMarker = L.marker([center.lat, center.lng], { draggable: true, icon }).addTo(map);
-      pickerMarker.on("dragend", () => {
-        if (!pickerMarker) return;
-        const pos = pickerMarker.getLatLng();
-        onSave(pos.lat, pos.lng);
-      });
+      pickerMarker = L.marker(start, { draggable: true, icon, zIndexOffset: 1000 }).addTo(map);
+      map.on("click", onMapClick);
+      container.style.cursor = "crosshair";
+      if (nodeLocationSet) map.setView(start, Math.max(map.getZoom(), 4), { animate: true });
+    },
+    getPickedLocation() {
+      if (!pickerMarker) return null;
+      const pos = pickerMarker.getLatLng().wrap();
+      return { lat: pos.lat, lon: pos.lng };
     },
     disableLocationPicker() {
+      map.off("click", onMapClick);
+      container.style.cursor = "";
       if (pickerMarker) {
         pickerMarker.remove();
         pickerMarker = null;
